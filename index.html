@@ -102,7 +102,7 @@ function h(tag,attrs,...kids){
     else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);
     else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);
   }
-  for(const kid of kids.flat()){ if(kid==null||kid===false)continue; e.append(kid.nodeType?kid:document.createTextNode(String(kid))); }
+  for(const kid of kids.flat(Infinity)){ if(kid==null||kid===false)continue; e.append(kid.nodeType?kid:document.createTextNode(String(kid))); }
   return e;
 }
 function rnd(n){const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n}
