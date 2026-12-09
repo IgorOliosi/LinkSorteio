@@ -1,6 +1,5 @@
-// Preencha com os dados do seu projeto Supabase (Project Settings > API).
-// A chave "anon / publishable" foi feita para ficar publica na pagina: pode commitar.
+// Dados do projeto Supabase. A chave publishable foi feita para ficar publica na pagina.
 window.APP_CONFIG = {
-  SUPABASE_URL: "",   // ex.: "https://yfagztdrvrdgtqtwsdxf.supabase.co"
-  SUPABASE_KEY: ""    // ex.: "sb_publishable_OCGkBA5RUFVodcet42a9ow_ZZCZSSA8" (anon public key)
+  SUPABASE_URL: "https://yfagztdrvrdgtqtwsdxf.supabase.co",
+  SUPABASE_KEY: "sb_publishable_OCGkBA5RUFVodcet42a9ow_ZZCZSSA8"
 };
