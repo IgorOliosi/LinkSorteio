@@ -49,7 +49,7 @@ textarea{min-height:110px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 11px;font-size:14px}
 .chip.dup{background:var(--green);border-color:var(--green);color:#fff}
-.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 .stat{background:var(--soft);border-radius:12px;padding:12px;font-size:14px;color:var(--mut)}
 .stat b{display:block;font-size:28px;line-height:1.1;color:var(--ink);font-weight:600}
 .row{display:flex;gap:8px;align-items:center;margin-top:8px}
@@ -74,6 +74,8 @@ textarea{min-height:110px;resize:vertical}
 .reveal .rn{font-size:26px;font-weight:600;min-height:1.3em;letter-spacing:-.02em}
 .reveal .ra{color:var(--mut);font-size:15px;min-height:1.2em}
 .hint{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:10px}
+  .qr{text-align:center}
+.qr img{display:block;margin:6px auto 10px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
 canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 </style>
 </head>
@@ -95,6 +97,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
       <div id="stage"></div>
       <div class="card" id="alist"></div>
       <div class="card" id="acfg"></div>
+      <div class="card qr" id="aqr"></div>
     </div>
   </section>
 </div>
@@ -160,15 +163,16 @@ function resultCard(){
 function formCard(){
   const areas=pub.areas||[];
   const name=h('input',{type:'text',maxlength:80,placeholder:'Seu nome completo',autocomplete:'name',value:mine?mine.name:''});
-  let sel=null,other;
+  let sel=null,other,note;
   const err=h('p',{class:'err'});
   let areaField;
   if(areas.length){
-    sel=h('select',{},h('option',{value:'',text:'Selecione sua área'}),areas.map(a=>h('option',{value:a,text:a})),h('option',{value:'__o',text:'Outra…'}));
-    other=h('input',{type:'text',maxlength:80,placeholder:'Digite sua área',style:'margin-top:8px;display:none'});
-    if(mine){if(areas.includes(mine.area))sel.value=mine.area;else{sel.value='__o';other.value=mine.area;other.style.display='block'}}
-    sel.addEventListener('change',()=>{other.style.display=sel.value==='__o'?'block':'none'});
-    areaField=[sel,other];
+    sel=h('select',{},h('option',{value:'',text:'Selecione sua área'}),areas.map(a=>h('option',{value:a,text:a})),h('option',{value:'Outros',text:'Outros'}));
+    note=h('p',{class:'mut',style:'margin:8px 0 0;display:none',text:'Quem escolhe Outros não participa do sorteio.'});
+    if(mine&&(areas.includes(mine.area)||mine.area==='Outros'))sel.value=mine.area;
+    const upd=()=>{note.style.display=sel.value==='Outros'?'block':'none'};
+    sel.addEventListener('change',upd);upd();
+    areaField=[sel,note];
   }else{
     other=h('input',{type:'text',maxlength:80,placeholder:'Ex.: Operações Sul',value:mine?mine.area:''});
     areaField=[other];
@@ -176,7 +180,7 @@ function formCard(){
   const btn=h('button',{class:'btn full',type:'button',text:mine?'Salvar alterações':'Entrar no sorteio'});
   btn.addEventListener('click',async()=>{
     const n=name.value.trim();
-    const a=(sel&&sel.value!=='__o')?sel.value:other.value.trim();
+    const a=sel?sel.value:other.value.trim();
     if(!n){err.textContent='Informe seu nome.';return}
     if(!a){err.textContent='Informe sua área.';return}
     err.textContent='';btn.disabled=true;
@@ -189,6 +193,12 @@ function formCard(){
   if(mine)kids.push(h('button',{class:'btn ghost full',type:'button',text:'Cancelar',onclick:()=>{editing=false;renderP()}}));
   return h('div',{class:'card'},kids);
 }
+function qrCard(){
+  const url=location.origin+location.pathname;
+  const b=h('button',{class:'btn ghost sm',type:'button',text:'Copiar link'});
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(url);b.textContent='Link copiado'}catch(e){b.textContent='Copie: '+url}});
+  return h('div',{class:'card qr'},h('h2',{text:'Chame sua equipe'}),h('img',{src:'qr.png',alt:'QR code para abrir a página de inscrição',width:180,height:180}),h('p',{class:'mut',text:'Aponte a câmera do celular para abrir esta página e se inscrever.'}),b);
+}
 function renderP(){
   if(!pub)return;
   const key=JSON.stringify([pub.result,pub.open,pub.areas,mine,editing]);
@@ -196,12 +206,14 @@ function renderP(){
   const out=[];
   if(pub.result)out.push(resultCard());
   else if(mine&&!editing){
+    const fora=(pub.areas||[]).length>0&&!(pub.areas||[]).includes(mine.area);
     out.push(h('div',{class:'card'},
-      h('div',{class:'ok'},h('div',{class:'dot',text:'✓'}),h('div',{},h('h2',{style:'margin:0',text:'Você está no sorteio!'}),h('div',{class:'mut',text:mine.name+' · '+mine.area}))),
-      h('p',{class:'mut',text:'Volte a esta página quando o sorteio acontecer para ver o resultado.'}),
+      h('div',{class:'ok'},h('div',{class:'dot',text:fora?'!':'✓'}),h('div',{},h('h2',{style:'margin:0',text:fora?'Inscrição recebida':'Você está no sorteio!'}),h('div',{class:'mut',text:mine.name+' · '+mine.area}))),
+      fora?h('p',{class:'mut',text:'Você escolheu Outros, então não participa do sorteio. Se foi engano, corrija seus dados.'}):h('p',{class:'mut',text:'Volte a esta página quando o sorteio acontecer para ver o resultado.'}),
       pub.open!==false?h('button',{class:'btn ghost',type:'button',text:'Corrigir meus dados',onclick:()=>{editing=true;renderP()}}):null));
   }else if(pub.open===false)out.push(h('div',{class:'card'},h('h2',{text:'Inscrições encerradas'}),h('p',{class:'mut',text:'As inscrições para este sorteio já foram fechadas.'})));
   else out.push(formCard());
+  if(!pub.result)out.push(qrCard());
   $('#pcard').replaceChildren(...out);
 }
 async function loadPublic(){
@@ -211,13 +223,15 @@ async function loadPublic(){
 
 /* ---------- organizador ---------- */
 function totalPrizes(){return (adm.config.prizes||[]).reduce((s,p)=>s+(+p.qty||0),0)}
-function uniqueCount(){return adm.participants.filter(p=>!p.dup).length}
+function uniqueCount(){return adm.participants.filter(p=>!p.dup&&p.eligible!==false).length}
+function foraCount(){return adm.participants.filter(p=>!p.dup&&p.eligible===false).length}
 function dupCount(){return adm.participants.filter(p=>p.dup).length}
 function renderStats(){
-  const byArea={};adm.participants.filter(p=>!p.dup).forEach(p=>{byArea[p.area]=(byArea[p.area]||0)+1});
+  const byArea={};adm.participants.filter(p=>!p.dup&&p.eligible!==false).forEach(p=>{byArea[p.area]=(byArea[p.area]||0)+1});
   $('#astats').replaceChildren(h('h2',{text:'Visão geral'}),
     h('div',{class:'stats'},
-      h('div',{class:'stat'},h('b',{text:uniqueCount()}),'inscritos únicos'),
+      h('div',{class:'stat'},h('b',{text:uniqueCount()}),'no sorteio'),
+      h('div',{class:'stat'},h('b',{text:foraCount()}),'fora (Outros)'),
       h('div',{class:'stat'},h('b',{text:dupCount()}),'duplicados'),
       h('div',{class:'stat'},h('b',{text:totalPrizes()}),'prêmios')),
     Object.keys(byArea).length?h('div',{class:'chips'},Object.entries(byArea).sort((a,b)=>b[1]-a[1]).map(([a,n])=>h('span',{class:'chip',text:a+' · '+n}))):null);
@@ -241,6 +255,8 @@ function renderDraw(){
     });
     kids.push(b);
   }else{
+    kids.push(h('div',{class:'hint',text:'Os prêmios são distribuídos de forma equilibrada entre as áreas: cada rodada sorteia uma pessoa de cada área, e prêmios iguais caem em áreas diferentes.'}));
+    if(foraCount())kids.push(h('div',{class:'hint',text:foraCount()+' inscrição(ões) em Outros (ou em área fora da lista) não entram no sorteio.'}));
     if(D)kids.push(h('div',{class:'hint',text:D+' inscrição(ões) duplicada(s) (mesmo nome). Elas são ignoradas no sorteio: vale só a inscrição mais recente de cada nome. Se preferir, remova-as na lista abaixo.'}));
     if(N&&M&&N<M)kids.push(h('div',{class:'hint',text:'Há mais prêmios ('+M+') que inscritos ('+N+'): '+(M-N)+' prêmio(s) ficarão sem ganhador.'}));
     if(N>M&&M)kids.push(h('div',{class:'hint',text:N+' inscritos para '+M+' prêmios: '+(N-M)+' pessoa(s) ficarão sem prêmio. Cada pessoa ganha no máximo um prêmio.'}));
@@ -263,7 +279,7 @@ function renderList(){
   }
   if(!P.length)kids.push(h('p',{class:'mut',text:'Ninguém se inscreveu ainda.'}));
   else kids.push(h('ul',{class:'plist'},P.map(p=>h('li',{},
-    h('div',{},h('div',{},p.name,' ',p.dup?h('span',{class:'chip dup',text:'duplicado'}):null),h('div',{class:'a',text:p.area})),
+    h('div',{},h('div',{},p.name,' ',p.dup?h('span',{class:'chip dup',text:'duplicado'}):null,(!p.dup&&p.eligible===false)?h('span',{class:'chip',text:'fora do sorteio'}):null),h('div',{class:'a',text:p.area})),
     h('button',{class:'btn ghost sm',type:'button',text:'Remover',onclick:async()=>{try{await api('admin_delete',{p_pass:pass,p_id:p.id});await loadAdmin()}catch(e){}}})))));
   $('#alist').replaceChildren(...kids);
 }
@@ -303,6 +319,7 @@ function renderA(){renderStats();renderDraw();renderList()}
 async function loadAdmin(first){
   adm=await api('admin_get',{p_pass:pass});
   if(!draft||first){draft={areas:(adm.config.areas||[]).join('\n'),prizes:(adm.config.prizes||[]).map(p=>({name:p.name,qty:p.qty})),open:adm.config.open!==false};renderCfg()}
+  if(first)$('#aqr').replaceChildren(...qrCard().childNodes);
   $('#alogin').hidden=true;$('#apanel').hidden=false;
   renderA();
 }
@@ -327,7 +344,7 @@ async function runDraw(errEl){
   let winners;
   try{winners=await api('admin_draw',{p_pass:pass})}
   catch(e){drawing=false;renderDraw();const er=$('#adraw .err');if(er)er.textContent=e.message;return}
-  const names=adm.participants.map(p=>p.name);
+  const names=adm.participants.filter(p=>p.eligible!==false).map(p=>p.name);
   for(const w of winners){
     const nameEl=h('div',{class:'rn',text:'…'}),areaEl=h('div',{class:'ra'});
     const card=h('div',{class:'reveal'},h('div',{class:'rp',text:w.prize}),nameEl,areaEl);
