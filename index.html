@@ -212,7 +212,7 @@ function renderDraw(){
   const N=uniqueCount(),M=totalPrizes(),D=dupCount(),r=adm.result;
   const kids=[h('h2',{text:'Sorteio'})];
   if(r){
-    kids.push(h('p',{class:'mut',text:r.published?'Resultado publicado: todos já podem ver na página.':'Sorteio feito, mas ainda NÃO publicado. Só você vê o resultado abaixo.'}),winnersBlock(r.winners));
+    kids.push(h('p',{class:'mut',text:r.published?'Resultado publicado: todos já podem ver na página.':'Sorteio feito, mas ainda NÃO publicado. Só você vê o resultado abaixo.'}),...winnersBlock(r.winners));
     if(!r.published){
       const pb=h('button',{class:'btn',type:'button',style:'margin-top:16px;margin-right:8px',text:'Publicar resultado'});
       pb.addEventListener('click',async()=>{pb.disabled=true;try{await api('admin_publish',{p_pass:pass});await loadAdmin()}catch(e){pb.textContent='Erro: '+e.message}});

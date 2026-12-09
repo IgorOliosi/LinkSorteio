@@ -189,12 +189,12 @@ create or replace function public.admin_publish(p_pass text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   perform _check(p_pass);
-  update draw_result set published = true;
+  update draw_result set published = true where id = 1;
 end $$;
 
 create or replace function public.admin_reset(p_pass text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   perform _check(p_pass);
-  delete from draw_result;
+  delete from draw_result where id = 1;
 end $$;
