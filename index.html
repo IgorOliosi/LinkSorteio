@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sorteio de Fim de Ano</title>
+<style>
+:root{--bg:#fbf6ee;--card:#fff;--ink:#2a2118;--mut:#7a6b5a;--line:#eadfce;--green:#1f5c3f;--green2:#2c7a54;--red:#b3382c;--gold:#d9a441;--soft:#f3ebdd}
+@media(prefers-color-scheme:dark){:root{--bg:#171410;--card:#221d17;--ink:#f3ebdd;--mut:#b3a38f;--line:#3a3127;--green:#4fb286;--green2:#3b9a70;--red:#e2685b;--gold:#e6b85a;--soft:#2c261e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{padding:28px 20px 8px;text-align:center}
+header .tag{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);font-weight:700}
+header h1{margin:6px 0 4px;font-size:30px;line-height:1.15}
+header p{margin:0;color:var(--mut)}
+.wrap{max-width:640px;margin:0 auto;padding:12px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:14px}
+.card h2{margin:0 0 10px;font-size:19px}
+.card h3{margin:16px 0 6px;font-size:15px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--green2);outline-offset:1px}
+textarea{min-height:110px;resize:vertical}
+.btn{display:inline-block;border:0;background:var(--green);color:#fff;font:inherit;font-weight:700;padding:12px 18px;border-radius:12px;cursor:pointer}
+.btn.full{width:100%;margin-top:18px}
+.btn.red{background:var(--red)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.err{color:var(--red);font-size:14px;margin:10px 0 0;min-height:1em}
+.mut{color:var(--mut);font-size:14px}
+.ok{display:flex;gap:12px;align-items:center}
+.ok .dot{flex:none;width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--soft);border-radius:99px;padding:3px 10px;font-size:13px}
+.chip.dup{background:var(--gold);color:#2a2118}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.stat{background:var(--soft);border-radius:12px;padding:12px;font-size:13px}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.row input[type=number]{width:76px;flex:none}
+.row .x{flex:none;border:0;background:transparent;color:var(--red);font-size:20px;cursor:pointer;padding:4px 8px}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:center}
+.plist li:first-child{border-top:0}
+.plist .a{color:var(--mut);font-size:13px}
+.win{border-left:4px solid var(--gold);padding:2px 0 2px 12px;margin-top:14px}
+.win h3{margin:0 0 4px}
+.win div{padding:2px 0}
+.banner{border-radius:14px;padding:16px;margin-bottom:6px;text-align:center}
+.banner.yes{background:var(--green);color:#fff}
+.banner.no{background:var(--soft)}
+.banner b{display:block;font-size:22px}
+#stage{margin-top:12px}
+.reveal{border:2px dashed var(--line);border-radius:14px;padding:14px;margin-top:10px;text-align:center;transition:.3s}
+.reveal.done{border:2px solid var(--gold);background:var(--soft)}
+.reveal .rp{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--red);font-weight:700}
+.reveal .rn{font-size:24px;font-weight:800;min-height:1.3em}
+.reveal .ra{color:var(--mut);font-size:14px;min-height:1.2em}
+.hint{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+</style>
+</head>
+<body>
+<header>
+  <span class="tag">Fim de ano</span>
+  <h1>Sorteio de brindes</h1>
+  <p>Cadastre seu nome e sua área para concorrer.</p>
+</header>
+
+<div class="wrap">
+  <section id="pview"><div id="pcard"><div class="card mut">Carregando…</div></div></section>
+
+  <section id="aview" hidden>
+    <div class="card" id="alogin"></div>
+    <div id="apanel" hidden>
+      <div class="card" id="astats"></div>
+      <div class="card" id="adraw"></div>
+      <div id="stage"></div>
+      <div class="card" id="alist"></div>
+      <div class="card" id="acfg"></div>
+    </div>
+  </section>
+</div>
+<canvas id="fx"></canvas>
+
+<script src="config.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const CFG=window.APP_CONFIG||{};
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  for(const k in (attrs||{})){
+    const v=attrs[k];
+    if(k==='class')e.className=v;
+    else if(k==='text')e.textContent=v;
+    else if(k==='value')e.value=v;
+    else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);
+    else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);
+  }
+  for(const kid of kids.flat()){ if(kid==null||kid===false)continue; e.append(kid.nodeType?kid:document.createTextNode(String(kid))); }
+  return e;
+}
+function rnd(n){const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n}
+
+async function api(fn,args){
+  const r=await fetch(CFG.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{
+    method:'POST',
+    headers:{'Content-Type':'application/json',apikey:CFG.SUPABASE_KEY,Authorization:'Bearer '+CFG.SUPABASE_KEY},
+    body:JSON.stringify(args||{})
+  });
+  let body=null;try{body=await r.json()}catch(e){}
+  if(!r.ok)throw new Error((body&&(body.message||body.hint))||('Erro '+r.status));
+  return body;
+}
+const store={
+  get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+
+let pub=null,mine=store.get('sorteio_mine'),editing=false,pKey='';
+let pass=null,adm=null,drawing=false,confirmReset=false,draft=null;
+
+/* ---------- participante ---------- */
+function groupWinners(w){
+  const g=[];
+  w.forEach(x=>{let e=g.find(y=>y.prize===x.prize);if(!e){e={prize:x.prize,list:[]};g.push(e)}e.list.push(x)});
+  return g;
+}
+function winnersBlock(w){
+  return groupWinners(w).map(g=>h('div',{class:'win'},h('h3',{text:g.prize}),g.list.map(x=>h('div',{},h('b',{text:x.name}),' ',h('span',{class:'mut',text:x.area||''})))));
+}
+function resultCard(){
+  const kids=[];
+  const me=mine&&pub.result.find(w=>w.id===mine.id);
+  if(me)kids.push(h('div',{class:'banner yes'},'Parabéns! Você ganhou',h('b',{text:me.prize})));
+  else if(mine)kids.push(h('div',{class:'banner no'},h('b',{text:'Não foi dessa vez'}),'Obrigado por participar e boas festas!'));
+  kids.push(h('h2',{text:'Resultado do sorteio'}),winnersBlock(pub.result));
+  return h('div',{class:'card'},kids);
+}
+function formCard(){
+  const areas=pub.areas||[];
+  const name=h('input',{type:'text',maxlength:80,placeholder:'Seu nome completo',autocomplete:'name',value:mine?mine.name:''});
+  let sel=null,other;
+  const err=h('p',{class:'err'});
+  let areaField;
+  if(areas.length){
+    sel=h('select',{},h('option',{value:'',text:'Selecione sua área'}),areas.map(a=>h('option',{value:a,text:a})),h('option',{value:'__o',text:'Outra…'}));
+    other=h('input',{type:'text',maxlength:80,placeholder:'Digite sua área',style:'margin-top:8px;display:none'});
+    if(mine){if(areas.includes(mine.area))sel.value=mine.area;else{sel.value='__o';other.value=mine.area;other.style.display='block'}}
+    sel.addEventListener('change',()=>{other.style.display=sel.value==='__o'?'block':'none'});
+    areaField=[sel,other];
+  }else{
+    other=h('input',{type:'text',maxlength:80,placeholder:'Ex.: Operações Sul',value:mine?mine.area:''});
+    areaField=[other];
+  }
+  const btn=h('button',{class:'btn full',type:'button',text:mine?'Salvar alterações':'Entrar no sorteio'});
+  btn.addEventListener('click',async()=>{
+    const n=name.value.trim();
+    const a=(sel&&sel.value!=='__o')?sel.value:other.value.trim();
+    if(!n){err.textContent='Informe seu nome.';return}
+    if(!a){err.textContent='Informe sua área.';return}
+    err.textContent='';btn.disabled=true;
+    try{
+      const id=await api('register',{p_name:n,p_area:a});
+      mine={id,name:n,area:a};store.set('sorteio_mine',mine);editing=false;renderP();
+    }catch(e){err.textContent=e.message;btn.disabled=false}
+  });
+  const kids=[h('h2',{text:mine?'Editar inscrição':'Sua inscrição'}),h('label',{text:'Nome'}),name,h('label',{text:'Área'}),areaField,btn,err];
+  if(mine)kids.push(h('button',{class:'btn ghost full',type:'button',text:'Cancelar',onclick:()=>{editing=false;renderP()}}));
+  return h('div',{class:'card'},kids);
+}
+function renderP(){
+  if(!pub)return;
+  const key=JSON.stringify([pub.result,pub.open,pub.areas,mine,editing]);
+  if(key===pKey)return;pKey=key;
+  const out=[];
+  if(pub.result)out.push(resultCard());
+  else if(mine&&!editing){
+    out.push(h('div',{class:'card'},
+      h('div',{class:'ok'},h('div',{class:'dot',text:'✓'}),h('div',{},h('h2',{style:'margin:0',text:'Você está no sorteio!'}),h('div',{class:'mut',text:mine.name+' · '+mine.area}))),
+      h('p',{class:'mut',text:'Volte a esta página quando o sorteio acontecer para ver o resultado.'}),
+      pub.open!==false?h('button',{class:'btn ghost',type:'button',text:'Corrigir meus dados',onclick:()=>{editing=true;renderP()}}):null));
+  }else if(pub.open===false)out.push(h('div',{class:'card'},h('h2',{text:'Inscrições encerradas'}),h('p',{class:'mut',text:'As inscrições para este sorteio já foram fechadas.'})));
+  else out.push(formCard());
+  $('#pcard').replaceChildren(...out);
+}
+async function loadPublic(){
+  try{pub=await api('get_public');renderP()}
+  catch(e){if(!pub)$('#pcard').replaceChildren(h('div',{class:'card'},h('h2',{text:'Não foi possível carregar'}),h('p',{class:'mut',text:e.message})))}
+}
+
+/* ---------- organizador ---------- */
+function totalPrizes(){return (adm.config.prizes||[]).reduce((s,p)=>s+(+p.qty||0),0)}
+function uniqueCount(){return adm.participants.filter(p=>!p.dup).length}
+function dupCount(){return adm.participants.filter(p=>p.dup).length}
+function renderStats(){
+  const byArea={};adm.participants.filter(p=>!p.dup).forEach(p=>{byArea[p.area]=(byArea[p.area]||0)+1});
+  $('#astats').replaceChildren(h('h2',{text:'Visão geral'}),
+    h('div',{class:'stats'},
+      h('div',{class:'stat'},h('b',{text:uniqueCount()}),'inscritos únicos'),
+      h('div',{class:'stat'},h('b',{text:dupCount()}),'duplicados'),
+      h('div',{class:'stat'},h('b',{text:totalPrizes()}),'prêmios')),
+    Object.keys(byArea).length?h('div',{class:'chips'},Object.entries(byArea).sort((a,b)=>b[1]-a[1]).map(([a,n])=>h('span',{class:'chip',text:a+' · '+n}))):null);
+}
+function renderDraw(){
+  if(drawing)return;
+  const N=uniqueCount(),M=totalPrizes(),D=dupCount(),r=adm.result;
+  const kids=[h('h2',{text:'Sorteio'})];
+  if(r){
+    kids.push(h('p',{class:'mut',text:r.published?'Resultado publicado: todos já podem ver na página.':'Sorteio feito, mas ainda NÃO publicado. Só você vê o resultado abaixo.'}),winnersBlock(r.winners));
+    if(!r.published){
+      const pb=h('button',{class:'btn',type:'button',style:'margin-top:16px;margin-right:8px',text:'Publicar resultado'});
+      pb.addEventListener('click',async()=>{pb.disabled=true;try{await api('admin_publish',{p_pass:pass});await loadAdmin()}catch(e){pb.textContent='Erro: '+e.message}});
+      kids.push(pb);
+    }
+    const b=h('button',{class:'btn red',type:'button',style:'margin-top:16px',text:confirmReset?'Confirmar: apagar resultado':'Apagar resultado e refazer'});
+    b.addEventListener('click',async()=>{
+      if(!confirmReset){confirmReset=true;renderDraw();setTimeout(()=>{if(confirmReset){confirmReset=false;renderDraw()}},5000);return}
+      confirmReset=false;b.disabled=true;
+      try{await api('admin_reset',{p_pass:pass});$('#stage').replaceChildren();await loadAdmin()}catch(e){b.textContent='Erro: '+e.message}
+    });
+    kids.push(b);
+  }else{
+    if(D)kids.push(h('div',{class:'hint',text:D+' inscrição(ões) duplicada(s) (mesmo nome). Elas são ignoradas no sorteio: vale só a inscrição mais recente de cada nome. Se preferir, remova-as na lista abaixo.'}));
+    if(N&&M&&N<M)kids.push(h('div',{class:'hint',text:'Há mais prêmios ('+M+') que inscritos ('+N+'): '+(M-N)+' prêmio(s) ficarão sem ganhador.'}));
+    if(N>M&&M)kids.push(h('div',{class:'hint',text:N+' inscritos para '+M+' prêmios: '+(N-M)+' pessoa(s) ficarão sem prêmio. Cada pessoa ganha no máximo um prêmio.'}));
+    const err=h('p',{class:'err'});
+    const b=h('button',{class:'btn full',type:'button',text:'Sortear agora',disabled:!(N&&M)});
+    b.addEventListener('click',()=>runDraw(err));
+    kids.push(b,err);
+    if(!N)kids.push(h('p',{class:'mut',text:'Ainda não há inscritos.'}));
+    if(!M)kids.push(h('p',{class:'mut',text:'Cadastre ao menos um prêmio abaixo.'}));
+  }
+  $('#adraw').replaceChildren(...kids);
+}
+function renderList(){
+  const P=adm.participants;
+  const kids=[h('h2',{text:'Inscritos ('+P.length+')'})];
+  if(dupCount()){
+    const rb=h('button',{class:'btn ghost sm',type:'button',style:'margin-bottom:8px',text:'Remover '+dupCount()+' duplicada(s)'});
+    rb.addEventListener('click',async()=>{rb.disabled=true;try{await api('admin_remove_dups',{p_pass:pass});await loadAdmin()}catch(e){rb.textContent='Erro: '+e.message}});
+    kids.push(rb);
+  }
+  if(!P.length)kids.push(h('p',{class:'mut',text:'Ninguém se inscreveu ainda.'}));
+  else kids.push(h('ul',{class:'plist'},P.map(p=>h('li',{},
+    h('div',{},h('div',{},p.name,' ',p.dup?h('span',{class:'chip dup',text:'duplicado'}):null),h('div',{class:'a',text:p.area})),
+    h('button',{class:'btn ghost sm',type:'button',text:'Remover',onclick:async()=>{try{await api('admin_delete',{p_pass:pass,p_id:p.id});await loadAdmin()}catch(e){}}})))));
+  $('#alist').replaceChildren(...kids);
+}
+function renderCfg(){
+  const areas=h('textarea',{placeholder:'Uma área por linha. Se deixar vazio, a pessoa digita a área livremente.',value:draft.areas});
+  areas.addEventListener('input',()=>{draft.areas=areas.value});
+  const open=h('input',{type:'checkbox',style:'width:auto;margin-right:8px'});open.checked=draft.open;
+  open.addEventListener('change',()=>{draft.open=open.checked});
+  const rows=h('div');
+  function drawRows(){
+    rows.replaceChildren(...draft.prizes.map((p,i)=>{
+      const n=h('input',{type:'text',placeholder:'Nome do prêmio',value:p.name});n.addEventListener('input',()=>{p.name=n.value});
+      const q=h('input',{type:'number',min:1,max:99,value:p.qty});q.addEventListener('input',()=>{p.qty=+q.value});
+      return h('div',{class:'row'},n,q,h('button',{class:'x',type:'button','aria-label':'Remover',text:'×',onclick:()=>{draft.prizes.splice(i,1);drawRows()}}));
+    }));
+  }
+  drawRows();
+  const msg=h('p',{class:'err'});
+  const save=h('button',{class:'btn full',type:'button',text:'Salvar configurações'});
+  save.addEventListener('click',async()=>{
+    const areasL=draft.areas.split('\n').map(s=>s.trim()).filter(Boolean);
+    const prizes=draft.prizes.map(p=>({name:String(p.name||'').trim(),qty:Math.max(0,Math.floor(+p.qty||0))})).filter(p=>p.name&&p.qty>0);
+    save.disabled=true;msg.style.color='';msg.textContent='';
+    try{
+      await api('admin_set_config',{p_pass:pass,p_open:draft.open,p_areas:areasL,p_prizes:prizes});
+      msg.style.color='var(--green)';msg.textContent='Salvo.';await loadAdmin();
+    }catch(e){msg.style.color='var(--red)';msg.textContent='Erro ao salvar: '+e.message}
+    save.disabled=false;
+  });
+  $('#acfg').replaceChildren(h('h2',{text:'Configurações'}),
+    h('h3',{text:'Prêmios (nome e quantidade)'}),rows,
+    h('button',{class:'btn ghost',type:'button',style:'margin-top:10px',text:'+ Adicionar prêmio',onclick:()=>{draft.prizes.push({name:'',qty:1});drawRows()}}),
+    h('h3',{text:'Áreas'}),areas,
+    h('label',{style:'font-weight:500'},open,'Inscrições abertas'),save,msg);
+}
+function renderA(){renderStats();renderDraw();renderList()}
+async function loadAdmin(first){
+  adm=await api('admin_get',{p_pass:pass});
+  if(!draft||first){draft={areas:(adm.config.areas||[]).join('\n'),prizes:(adm.config.prizes||[]).map(p=>({name:p.name,qty:p.qty})),open:adm.config.open!==false};renderCfg()}
+  $('#alogin').hidden=true;$('#apanel').hidden=false;
+  renderA();
+}
+function renderLogin(msg){
+  const pw=h('input',{type:'password',placeholder:'Senha do organizador',autocomplete:'current-password'});
+  const err=h('p',{class:'err',text:msg||''});
+  const btn=h('button',{class:'btn full',type:'button',text:'Entrar'});
+  const go=async()=>{
+    pass=pw.value;btn.disabled=true;err.textContent='';
+    try{await loadAdmin(true);try{sessionStorage.setItem('sorteio_pass',pass)}catch(e){}}
+    catch(e){pass=null;err.textContent=e.message;btn.disabled=false}
+  };
+  btn.addEventListener('click',go);pw.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  $('#alogin').replaceChildren(h('h2',{text:'Painel do organizador'}),pw,btn,err);
+}
+
+async function runDraw(errEl){
+  if(drawing)return;
+  drawing=true;
+  $('#adraw').replaceChildren(h('h2',{text:'Sorteando…'}),h('p',{class:'mut',text:'Revelando os ganhadores um a um.'}));
+  const stage=$('#stage');stage.replaceChildren();
+  let winners;
+  try{winners=await api('admin_draw',{p_pass:pass})}
+  catch(e){drawing=false;renderDraw();const er=$('#adraw .err');if(er)er.textContent=e.message;return}
+  const names=adm.participants.map(p=>p.name);
+  for(const w of winners){
+    const nameEl=h('div',{class:'rn',text:'…'}),areaEl=h('div',{class:'ra'});
+    const card=h('div',{class:'reveal'},h('div',{class:'rp',text:w.prize}),nameEl,areaEl);
+    stage.append(card);card.scrollIntoView({block:'nearest',behavior:reduced?'auto':'smooth'});
+    if(!reduced){const t0=performance.now();while(performance.now()-t0<1400){nameEl.textContent=names[rnd(names.length)];await sleep(70)}}
+    nameEl.textContent=w.name;areaEl.textContent=w.area||'';card.classList.add('done');confetti();
+    await sleep(reduced?0:600);
+  }
+  try{await api('admin_publish',{p_pass:pass})}catch(e){}
+  drawing=false;
+  try{await loadAdmin()}catch(e){renderDraw()}
+}
+function confetti(){
+  if(reduced)return;
+  const c=$('#fx'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const cols=['#b3382c','#1f5c3f','#d9a441','#f3ebdd'];
+  const ps=Array.from({length:70},()=>({x:innerWidth/2,y:innerHeight*0.45,vx:(Math.random()-.5)*12,vy:-Math.random()*10-3,s:4+Math.random()*5,c:cols[rnd(4)]}));
+  const t0=performance.now();
+  (function f(t){
+    x.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{p.vy+=.3;p.x+=p.vx;p.y+=p.vy;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.s,p.s)});
+    if(t-t0<1500)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);
+  })(t0);
+}
+
+/* ---------- início ---------- */
+function route(){
+  const isA=location.hash==='#admin';
+  $('#pview').hidden=isA;$('#aview').hidden=!isA;
+  if(isA&&!adm)renderLogin();
+}
+async function init(){
+  if(!CFG.SUPABASE_URL||!CFG.SUPABASE_KEY){
+    $('#pcard').replaceChildren(h('div',{class:'card'},h('h2',{text:'Falta configurar'}),h('p',{class:'mut',text:'Preencha SUPABASE_URL e SUPABASE_KEY no arquivo config.js (veja o README).'})));
+    return;
+  }
+  window.addEventListener('hashchange',route);route();
+  await loadPublic();
+  setInterval(()=>{if(location.hash!=='#admin'&&!document.hidden)loadPublic()},20000);
+  if(location.hash==='#admin'){
+    let p=null;try{p=sessionStorage.getItem('sorteio_pass')}catch(e){}
+    if(p){pass=p;try{await loadAdmin(true)}catch(e){pass=null;renderLogin()}}
+  }
+  setInterval(async()=>{if(pass&&!drawing&&location.hash==='#admin'&&!document.hidden){try{await loadAdmin()}catch(e){}}},8000);
+}
+init();
+})();
+</script>
+</body>
+</html>
