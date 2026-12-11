@@ -35,7 +35,7 @@ alter table public.draw_result enable row level security;
 insert into public.settings (key, value) values
   ('open', 'true'::jsonb),
   ('areas', '["Call Center","Super Atendimento","Emissão","Faturamento","Sinistros","BackOffice","Performance & Qualidade","Produtos Digitais","UX","PM"]'::jsonb),
-  ('prizes', '[{"name":"Panetone Dengo","qty":3},{"name":"Kit de chocolates Dengo","qty":3},{"name":"Panetone Cacau Show","qty":1},{"name":"Vinho","qty":1},{"name":"Cesta de Natal","qty":1},{"name":"Kit de café","qty":3},{"name":"Headphone com cancelamento de ruído","qty":1},{"name":"JBL Go Essential","qty":2},{"name":"Mochila","qty":1},{"name":"Copo Stanley Quencher","qty":2},{"name":"Garrafa térmica Stanley","qty":2}]'::jsonb)
+  ('prizes', '[{"name":"Panetone Dengo","qty":3},{"name":"Kit de chocolates Dengo","qty":3},{"name":"Panetone Cacau Show","qty":1},{"name":"Panetone","qty":1},{"name":"Vinho","qty":1},{"name":"Cesta de Natal","qty":1},{"name":"Kit de café","qty":3},{"name":"Mixer Oster","qty":1},{"name":"Headphone com cancelamento de ruído","qty":1},{"name":"JBL Go Essential","qty":2},{"name":"Mochila","qty":1},{"name":"Copo Stanley Quencher","qty":2},{"name":"Garrafa térmica Stanley","qty":2}]'::jsonb)
 on conflict (key) do nothing;
 
 insert into public.settings (key, value)
@@ -256,7 +256,7 @@ alter table public.participants add column if not exists answers jsonb not null 
 
 -- Perguntas iniciais (editaveis no painel do organizador) e peso da preferencia
 insert into public.settings (key, value) values
-  ('questions', '[{"id":"doces","text":"Você é do time dos doces e chocolates?","prizes":["Panetone Dengo","Kit de chocolates Dengo","Panetone Cacau Show"]},{"id":"ceia","text":"Gosta de vinho ou de uma ceia caprichada?","prizes":["Vinho","Cesta de Natal"]},{"id":"cafe","text":"O café é essencial no seu dia?","prizes":["Kit de café"]},{"id":"musica","text":"Você curte música?","prizes":["JBL Go Essential","Headphone com cancelamento de ruído"]},{"id":"foco","text":"Precisa de silêncio para se concentrar ou viaja bastante?","prizes":["Headphone com cancelamento de ruído"]},{"id":"dia","text":"Anda sempre com mochila, copo ou garrafa de água?","prizes":["Mochila","Copo Stanley Quencher","Garrafa térmica Stanley"]}]'::jsonb),
+  ('questions', '[{"id":"doces","text":"Você é do time dos doces e chocolates?","prizes":["Panetone Dengo","Kit de chocolates Dengo","Panetone Cacau Show","Panetone"]},{"id":"ceia","text":"Gosta de vinho ou de uma ceia caprichada?","prizes":["Vinho","Cesta de Natal"]},{"id":"cafe","text":"O café é essencial no seu dia?","prizes":["Kit de café"]},{"id":"cozinha","text":"Você gosta de cozinhar ou de preparar umas receitas?","prizes":["Mixer Oster"]},{"id":"musica","text":"Você curte música?","prizes":["JBL Go Essential","Headphone com cancelamento de ruído"]},{"id":"foco","text":"Costuma usar fone para se concentrar ou para viajar?","prizes":["Headphone com cancelamento de ruído"]},{"id":"dia","text":"Anda sempre com mochila, copo ou garrafa de água?","prizes":["Mochila","Copo Stanley Quencher","Garrafa térmica Stanley"]}]'::jsonb),
   ('pref_boost', '4'::jsonb),
   ('area_weights', '{}'::jsonb)
 on conflict (key) do nothing;

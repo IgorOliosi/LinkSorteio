@@ -30,4 +30,4 @@ Para incluir novas áreas num banco já existente, rode `atualizar_areas.sql` (o
 
 Para ativar os pesos por área (e as preferências) num banco já existente, rode `atualizar_pesos_areas.sql`. Ele substitui `atualizar_preferencias.sql`, que agora tem o mesmo conteúdo.
 
-Para trocar a lista de brindes e as perguntas num banco já existente, rode `atualizar_brindes.sql` (20 brindes e 6 perguntas). Também dá para editar tudo em `#admin` > Configurações. Os nomes dos brindes nas perguntas precisam ser iguais aos da lista de brindes.
+Para trocar a lista de brindes e as perguntas num banco já existente, rode `atualizar_brindes.sql` (22 brindes e 7 perguntas). Também dá para editar tudo em `#admin` > Configurações. Os nomes dos brindes nas perguntas precisam ser iguais aos da lista de brindes.
