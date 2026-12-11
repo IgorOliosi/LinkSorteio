@@ -177,6 +177,9 @@ function formCard(){
     other=h('input',{type:'text',maxlength:80,placeholder:'Ex.: Operações Sul',value:mine?mine.area:''});
     areaField=[other];
   }
+  const qs=pub.questions||[];
+  const checks=qs.map(q=>{const c=h('input',{type:'checkbox',style:'width:auto;margin:5px 10px 0 0;flex:none'});c.checked=!!(mine&&(mine.answers||[]).includes(q.id));return {q,c}});
+  const qbox=qs.length?h('div',{},h('h3',{text:'Conta pra gente (opcional)'}),h('p',{class:'mut',style:'margin:0 0 4px',text:'Marcar aumenta a chance de ganhar o brinde que combina com você. Não garante nada.'}),checks.map(x=>h('label',{style:'display:flex;align-items:flex-start;font-weight:400;margin:8px 0'},x.c,x.q.text))):null;
   const btn=h('button',{class:'btn full',type:'button',text:mine?'Salvar alterações':'Entrar no sorteio'});
   btn.addEventListener('click',async()=>{
     const n=name.value.trim();
@@ -185,11 +188,12 @@ function formCard(){
     if(!a){err.textContent='Informe sua área.';return}
     err.textContent='';btn.disabled=true;
     try{
-      const id=await api('register',{p_name:n,p_area:a});
-      mine={id,name:n,area:a};store.set('sorteio_mine',mine);editing=false;renderP();
+      const ans=checks.filter(x=>x.c.checked).map(x=>x.q.id);
+      const id=await api('register',{p_name:n,p_area:a,p_answers:ans});
+      mine={id,name:n,area:a,answers:ans};store.set('sorteio_mine',mine);editing=false;renderP();
     }catch(e){err.textContent=e.message;btn.disabled=false}
   });
-  const kids=[h('h2',{text:mine?'Editar inscrição':'Sua inscrição'}),h('label',{text:'Nome'}),name,h('label',{text:'Área'}),areaField,btn,err];
+  const kids=[h('h2',{text:mine?'Editar inscrição':'Sua inscrição'}),h('label',{text:'Nome'}),name,h('label',{text:'Área'}),areaField,qbox,btn,err];
   if(mine)kids.push(h('button',{class:'btn ghost full',type:'button',text:'Cancelar',onclick:()=>{editing=false;renderP()}}));
   return h('div',{class:'card'},kids);
 }
@@ -255,7 +259,8 @@ function renderDraw(){
     });
     kids.push(b);
   }else{
-    kids.push(h('div',{class:'hint',text:'Os prêmios são distribuídos de forma equilibrada entre as áreas: cada rodada sorteia uma pessoa de cada área, e prêmios iguais caem em áreas diferentes.'}));
+    if((adm.config.questions||[]).length)kids.push(h('div',{class:'hint',text:'As preferências marcadas aumentam em '+(adm.config.boost||4)+' vezes a chance de ganhar o brinde correspondente.'}));
+    kids.push(h('div',{class:'hint',text:(adm.config.weights&&Object.keys(adm.config.weights).length)?'Os prêmios são distribuídos entre as áreas conforme os pesos definidos em Configurações. Prêmios iguais caem em áreas diferentes.':'Os prêmios são distribuídos de forma proporcional ao número de inscritos de cada área. Prêmios iguais caem em áreas diferentes.'}));
     if(foraCount())kids.push(h('div',{class:'hint',text:foraCount()+' inscrição(ões) em Outros (ou em área fora da lista) não entram no sorteio.'}));
     if(D)kids.push(h('div',{class:'hint',text:D+' inscrição(ões) duplicada(s) (mesmo nome). Elas são ignoradas no sorteio: vale só a inscrição mais recente de cada nome. Se preferir, remova-as na lista abaixo.'}));
     if(N&&M&&N<M)kids.push(h('div',{class:'hint',text:'Há mais prêmios ('+M+') que inscritos ('+N+'): '+(M-N)+' prêmio(s) ficarão sem ganhador.'}));
@@ -269,6 +274,10 @@ function renderDraw(){
   }
   $('#adraw').replaceChildren(...kids);
 }
+function prefsTxt(p){
+  const qs=(adm.config.questions||[]).filter(q=>(p.answers||[]).includes(q.id)).map(q=>q.text.replace(/[?]+$/,''));
+  return qs.length?' · '+qs.join('; '):'';
+}
 function renderList(){
   const P=adm.participants;
   const kids=[h('h2',{text:'Inscritos ('+P.length+')'})];
@@ -279,7 +288,7 @@ function renderList(){
   }
   if(!P.length)kids.push(h('p',{class:'mut',text:'Ninguém se inscreveu ainda.'}));
   else kids.push(h('ul',{class:'plist'},P.map(p=>h('li',{},
-    h('div',{},h('div',{},p.name,' ',p.dup?h('span',{class:'chip dup',text:'duplicado'}):null,(!p.dup&&p.eligible===false)?h('span',{class:'chip',text:'fora do sorteio'}):null),h('div',{class:'a',text:p.area})),
+    h('div',{},h('div',{},p.name,' ',p.dup?h('span',{class:'chip dup',text:'duplicado'}):null,(!p.dup&&p.eligible===false)?h('span',{class:'chip',text:'fora do sorteio'}):null),h('div',{class:'a',text:p.area+prefsTxt(p)})),
     h('button',{class:'btn ghost sm',type:'button',text:'Remover',onclick:async()=>{try{await api('admin_delete',{p_pass:pass,p_id:p.id});await loadAdmin()}catch(e){}}})))));
   $('#alist').replaceChildren(...kids);
 }
@@ -291,12 +300,67 @@ function renderCfg(){
   const rows=h('div');
   function drawRows(){
     rows.replaceChildren(...draft.prizes.map((p,i)=>{
+      let oldName=p.name;
       const n=h('input',{type:'text',placeholder:'Nome do prêmio',value:p.name});n.addEventListener('input',()=>{p.name=n.value});
+      n.addEventListener('change',()=>{renameInQs(oldName,p.name);oldName=p.name;drawQs()});
       const q=h('input',{type:'number',min:1,max:99,value:p.qty});q.addEventListener('input',()=>{p.qty=+q.value});
-      return h('div',{class:'row'},n,q,h('button',{class:'x',type:'button','aria-label':'Remover',text:'×',onclick:()=>{draft.prizes.splice(i,1);drawRows()}}));
+      return h('div',{class:'row'},n,q,h('button',{class:'x',type:'button','aria-label':'Remover',text:'×',onclick:()=>{draft.prizes.splice(i,1);drawRows();drawQs()}}));
     }));
   }
-  drawRows();
+  const qrows=h('div');
+  function renameInQs(o,nw){draft.questions.forEach(q=>{q.prizes=q.prizes.map(x=>x===o?nw:x)})}
+  function drawQs(){
+    const names=[...new Set(draft.prizes.map(p=>String(p.name||'').trim()).filter(Boolean))];
+    qrows.replaceChildren(...draft.questions.map((q,i)=>{
+      const t=h('input',{type:'text',placeholder:'Pergunta (ex.: Você curte música?)',value:q.text});t.addEventListener('input',()=>{q.text=t.value});
+      const boxes=names.map(nm=>{
+        const c=h('input',{type:'checkbox',style:'width:auto;margin-right:6px'});c.checked=q.prizes.includes(nm);
+        c.addEventListener('change',()=>{q.prizes=c.checked?[...new Set([...q.prizes,nm])]:q.prizes.filter(x=>x!==nm)});
+        return h('label',{style:'display:inline-flex;align-items:center;font-weight:400;margin:4px 14px 0 0;font-size:15px'},c,nm);
+      });
+      return h('div',{style:'margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px'},
+        h('div',{class:'row',style:'margin-top:0'},t,h('button',{class:'x',type:'button','aria-label':'Remover pergunta',text:'×',onclick:()=>{draft.questions.splice(i,1);drawQs()}})),
+        h('div',{class:'mut',style:'margin-top:6px',text:'Quem marcar tem mais chance de ganhar:'}),h('div',{},boxes));
+    }));
+  }
+  const wbox=h('div');
+  function counts(){const c={};(adm.participants||[]).filter(p=>!p.dup&&p.eligible!==false).forEach(p=>{c[p.area]=(c[p.area]||0)+1});return c}
+  function drawW(){
+    const list=draft.areas.split('\n').map(x=>x.trim()).filter(Boolean);
+    const cnt=counts();
+    const auto=h('input',{type:'checkbox',style:'width:auto;margin-right:8px'});auto.checked=draft.wauto;
+    auto.addEventListener('change',()=>{
+      draft.wauto=auto.checked;
+      if(!draft.wauto)list.forEach(a=>{if(draft.weights[a]==null)draft.weights[a]=Math.max(1,cnt[a]||1)});
+      drawW();
+    });
+    const kids=[h('label',{style:'font-weight:500'},auto,'Proporcional ao número de inscritos de cada área (padrão)')];
+    if(draft.wauto){
+      kids.push(h('p',{class:'mut',style:'margin:4px 0 0',text:'Cada pessoa tem a mesma chance, então áreas maiores ganham mais brindes.'}));
+    }else if(list.length){
+      kids.push(h('p',{class:'mut',style:'margin:4px 0 0',text:'Quanto maior o peso, mais brindes a área recebe. Peso 0 tira a área do sorteio.'}));
+      const info={};
+      const upd=()=>{
+        const tot=list.reduce((t,a)=>t+(cnt[a]>0?Math.max(0,+draft.weights[a]||0):0),0);
+        const prizesN=draft.prizes.reduce((t,p)=>t+Math.max(0,Math.floor(+p.qty||0)),0);
+        const people=list.reduce((t,a)=>t+((+draft.weights[a]||0)>0?(cnt[a]||0):0),0);
+        const units=Math.min(prizesN,people);
+        list.forEach(a=>{const w=cnt[a]>0?Math.max(0,+draft.weights[a]||0):0;info[a].textContent=(cnt[a]||0)+' inscrito(s)'+(tot>0&&w>0?' · cerca de '+(units*w/tot).toFixed(1).replace('.',',')+' brinde(s)':'')});
+      };
+      list.forEach(a=>{
+        const inp=h('input',{type:'number',min:0,step:'any',value:draft.weights[a]==null?1:draft.weights[a],style:'width:80px'});
+        inp.addEventListener('input',()=>{draft.weights[a]=inp.value===''?1:+inp.value;upd()});
+        info[a]=h('span',{class:'mut',style:'margin-left:10px'});
+        kids.push(h('div',{style:'display:flex;align-items:center;gap:10px;margin-top:8px'},h('span',{style:'min-width:150px;font-size:15px',text:a}),inp,info[a]));
+      });
+      upd();
+    }
+    wbox.replaceChildren(...kids);
+  }
+  areas.addEventListener('input',drawW);
+  drawW();
+  const boost=h('input',{type:'number',min:1,max:20,value:draft.boost,style:'width:90px'});boost.addEventListener('input',()=>{draft.boost=+boost.value});
+  drawRows();drawQs();
   const msg=h('p',{class:'err'});
   const save=h('button',{class:'btn full',type:'button',text:'Salvar configurações'});
   save.addEventListener('click',async()=>{
@@ -304,7 +368,10 @@ function renderCfg(){
     const prizes=draft.prizes.map(p=>({name:String(p.name||'').trim(),qty:Math.max(0,Math.floor(+p.qty||0))})).filter(p=>p.name&&p.qty>0);
     save.disabled=true;msg.style.color='';msg.textContent='';
     try{
-      await api('admin_set_config',{p_pass:pass,p_open:draft.open,p_areas:areasL,p_prizes:prizes});
+      const weightsOut={};
+      if(!draft.wauto)areasL.forEach(a=>{weightsOut[a]=Math.max(0,+draft.weights[a]==+draft.weights[a]&&draft.weights[a]!=null?+draft.weights[a]:1)});
+      const questions=draft.questions.map(q=>({id:q.id,text:String(q.text||'').trim(),prizes:q.prizes})).filter(q=>q.text);
+      await api('admin_set_config',{p_pass:pass,p_open:draft.open,p_areas:areasL,p_prizes:prizes,p_questions:questions,p_boost:Math.max(1,Math.min(20,+draft.boost||4)),p_weights:weightsOut});
       msg.style.color='var(--green)';msg.textContent='Salvo.';await loadAdmin();
     }catch(e){msg.style.color='var(--red)';msg.textContent='Erro ao salvar: '+e.message}
     save.disabled=false;
@@ -312,13 +379,18 @@ function renderCfg(){
   $('#acfg').replaceChildren(h('h2',{text:'Configurações'}),
     h('h3',{text:'Prêmios (nome e quantidade)'}),rows,
     h('button',{class:'btn ghost',type:'button',style:'margin-top:10px',text:'+ Adicionar prêmio',onclick:()=>{draft.prizes.push({name:'',qty:1});drawRows()}}),
+    h('h3',{text:'Perguntas de preferência'}),
+    h('p',{class:'mut',style:'margin:0'},'Quem marca a pergunta tem mais chance de ganhar os brindes escolhidos. É opcional para quem se inscreve.'),qrows,
+    h('button',{class:'btn ghost',type:'button',style:'margin-top:10px',text:'+ Adicionar pergunta',onclick:()=>{draft.questions.push({id:'q'+Math.random().toString(36).slice(2,8),text:'',prizes:[]});drawQs()}}),
+    h('label',{style:'font-weight:400'},'Peso da preferência: ',boost,' vezes mais chance'),
     h('h3',{text:'Áreas'}),areas,
+    h('h3',{text:'Peso de cada área no sorteio'}),wbox,
     h('label',{style:'font-weight:500'},open,'Inscrições abertas'),save,msg);
 }
 function renderA(){renderStats();renderDraw();renderList()}
 async function loadAdmin(first){
   adm=await api('admin_get',{p_pass:pass});
-  if(!draft||first){draft={areas:(adm.config.areas||[]).join('\n'),prizes:(adm.config.prizes||[]).map(p=>({name:p.name,qty:p.qty})),open:adm.config.open!==false};renderCfg()}
+  if(!draft||first){draft={areas:(adm.config.areas||[]).join('\n'),prizes:(adm.config.prizes||[]).map(p=>({name:p.name,qty:p.qty})),questions:(adm.config.questions||[]).map(q=>({id:q.id,text:q.text,prizes:[...(q.prizes||[])]})),boost:adm.config.boost||4,wauto:!(adm.config.weights&&Object.keys(adm.config.weights).length),weights:{...(adm.config.weights||{})},open:adm.config.open!==false};renderCfg()}
   if(first)$('#aqr').replaceChildren(...qrCard().childNodes);
   $('#alogin').hidden=true;$('#apanel').hidden=false;
   renderA();
