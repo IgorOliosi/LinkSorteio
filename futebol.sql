@@ -7,12 +7,13 @@
 create table if not exists public.poll_votes (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  area text not null,
+  area text not null default '',
   name_key text not null unique,
   options jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.poll_votes alter column area set default '';
 alter table public.poll_votes enable row level security;
 
 insert into public.settings (key, value) values
@@ -50,31 +51,30 @@ begin
     'open', coalesce((select value from settings where key = 'poll_open'), 'true'::jsonb),
     'show', v_show,
     'options', coalesce((select value from settings where key = 'poll_options'), '[]'::jsonb),
-    'areas', coalesce((select value from settings where key = 'areas'), '[]'::jsonb),
     'counts', case when v_show then _poll_counts() else null end,
     'total', case when v_show then (select count(*) from poll_votes) else null end
   );
 end $$;
 
 -- publica: registra (ou troca) o voto de uma pessoa; o mesmo nome conta uma vez so
-create or replace function public.poll_vote(p_name text, p_area text, p_options jsonb)
+drop function if exists public.poll_vote(text, text, jsonb);
+create or replace function public.poll_vote(p_name text, p_options jsonb)
 returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_valid jsonb; v_sel jsonb; v_open boolean; v_areas jsonb;
+declare v_valid jsonb; v_sel jsonb; v_open boolean;
 begin
   select coalesce((select (value #>> '{}')::boolean from settings where key = 'poll_open'), true) into v_open;
   if not v_open then raise exception 'A votacao esta encerrada'; end if;
   if p_name is null or length(trim(p_name)) < 2 then raise exception 'Informe seu nome'; end if;
-  if p_area is null or length(trim(p_area)) = 0 then raise exception 'Escolha sua area'; end if;
   select value into v_valid from settings where key = 'poll_options';
   select coalesce(jsonb_agg(distinct o), '[]'::jsonb) into v_sel
   from jsonb_array_elements_text(coalesce(p_options, '[]'::jsonb)) o
   where o in (select x ->> 'id' from jsonb_array_elements(coalesce(v_valid, '[]'::jsonb)) x);
   if jsonb_array_length(v_sel) = 0 then raise exception 'Marque pelo menos um horario'; end if;
-  insert into poll_votes (name, area, name_key, options)
-  values (left(trim(p_name), 80), left(trim(p_area), 80), _norm(p_name), v_sel)
+  insert into poll_votes (name, name_key, options)
+  values (left(trim(p_name), 80), _norm(p_name), v_sel)
   on conflict (name_key) do update
-    set name = excluded.name, area = excluded.area, options = excluded.options, updated_at = now();
+    set name = excluded.name, options = excluded.options, updated_at = now();
   return jsonb_build_object('ok', true, 'options', v_sel);
 end $$;
 
@@ -87,12 +87,11 @@ begin
     'config', jsonb_build_object(
       'open', coalesce((select value from settings where key = 'poll_open'), 'true'::jsonb),
       'show', coalesce((select value from settings where key = 'poll_show_results'), 'true'::jsonb),
-      'options', coalesce((select value from settings where key = 'poll_options'), '[]'::jsonb),
-      'areas', coalesce((select value from settings where key = 'areas'), '[]'::jsonb)
+      'options', coalesce((select value from settings where key = 'poll_options'), '[]'::jsonb)
     ),
     'counts', _poll_counts(),
     'total', (select count(*) from poll_votes),
-    'votes', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'area', area,
+    'votes', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name,
                 'options', options, 'at', updated_at) order by updated_at desc) from poll_votes), '[]'::jsonb)
   );
 end $$;

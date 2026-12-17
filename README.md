@@ -36,6 +36,6 @@ Para trocar a lista de brindes e as perguntas num banco já existente, rode `atu
 
 - Página: `futebol.html` (link: `https://igoroliosi.github.io/LinkSorteio/futebol.html`), painel em `futebol.html#admin` com a mesma senha do sorteio.
 - Para ativar, rode `futebol.sql` no SQL Editor do Supabase (depois do `supabase.sql`) e faça `git add .`, `git commit`, `git push`.
-- Cada pessoa informa nome e área e marca todos os horários em que consegue jogar. O mesmo nome conta uma vez (votar de novo troca o voto).
+- Cada pessoa informa o nome e marca todos os horários em que consegue jogar. O mesmo nome conta uma vez (votar de novo troca o voto).
 - No painel dá para editar os horários, encerrar a votação, esconder o resultado, remover votos e zerar tudo.
 - `qr_futebol.png` é o QR code da votação.

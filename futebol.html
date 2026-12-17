@@ -197,9 +197,6 @@ function renderP(){
     return;
   }
   const name=h('input',{type:'text',maxlength:80,placeholder:'Seu nome completo',autocomplete:'name',value:mine?mine.name:''});
-  const area=h('select',{},h('option',{value:'',text:'Selecione…'}),
-    ...[...(pub.areas||[]),'Outros'].map(a=>h('option',{value:a,text:a})));
-  if(mine)area.value=mine.area;
   const sel=new Set(mine?mine.options:[]);
   const err=h('p',{class:'err'});
   const btn=h('button',{class:'btn full',type:'submit',text:mine?'Salvar meu voto':'Votar'});
@@ -211,20 +208,18 @@ function renderP(){
   });
   const form=h('form',{onsubmit:async ev=>{
     ev.preventDefault();err.textContent='';
-    const n=name.value.trim(),a=area.value;
+    const n=name.value.trim();
     if(n.length<2){err.textContent='Informe seu nome.';return}
-    if(!a){err.textContent='Escolha sua área.';return}
     if(!sel.size){err.textContent='Marque pelo menos um horário.';return}
     btn.disabled=true;btn.textContent='Enviando…';
     try{
-      const r=await api('poll_vote',{p_name:n,p_area:a,p_options:[...sel]});
-      mine={name:n,area:a,options:r.options};editing=false;
+      const r=await api('poll_vote',{p_name:n,p_options:[...sel]});
+      mine={name:n,options:r.options};editing=false;
       try{localStorage.setItem('futebol_mine',JSON.stringify(mine))}catch(e){}
       await load();
     }catch(e){err.textContent=e.message;btn.disabled=false;btn.textContent=mine?'Salvar meu voto':'Votar'}
   }},
     h('label',{text:'Nome'}),name,
-    h('label',{text:'Área'}),area,
     h('label',{text:'Em quais horários você consegue jogar?'}),
     h('div',{class:'mut',style:'margin:-2px 0 4px',text:'Pode marcar mais de um.'}),
     opts,btn,err);
@@ -282,7 +277,7 @@ function renderAdmin(keepCfg){
   const byId=Object.fromEntries(opts.map(o=>[o.id,o]));
   $('#alist').replaceChildren(h('h2',{text:'Quem votou ('+adm.votes.length+')'}),
     adm.votes.length?h('ul',{class:'plist'},adm.votes.map(v=>h('li',{},
-      h('div',{},h('div',{text:v.name}),h('div',{class:'a',text:v.area+' · '+v.options.map(id=>byId[id]?byId[id].day.slice(0,3)+' '+(byId[id].time||'').split(' ')[0]:'').filter(Boolean).join(', ')})),
+      h('div',{},h('div',{text:v.name}),h('div',{class:'a',text:v.options.map(id=>byId[id]?byId[id].day.slice(0,3)+' '+(byId[id].time||'').split(' ')[0]:'').filter(Boolean).join(', ')})),
       h('button',{class:'btn ghost sm',type:'button',text:'Remover',onclick:async()=>{
         if(!confirm('Remover o voto de '+v.name+'?'))return;
         try{await api('poll_admin_delete',{p_pass:pass,p_id:v.id});await loadAdmin()}catch(e){alert(e.message)}}})))):h('p',{class:'mut',text:'Ninguém votou ainda.'}));
