@@ -31,3 +31,11 @@ Para incluir novas áreas num banco já existente, rode `atualizar_areas.sql` (o
 Para ativar os pesos por área (e as preferências) num banco já existente, rode `atualizar_pesos_areas.sql`. Ele substitui `atualizar_preferencias.sql`, que agora tem o mesmo conteúdo.
 
 Para trocar a lista de brindes e as perguntas num banco já existente, rode `atualizar_brindes.sql` (22 brindes e 7 perguntas). Também dá para editar tudo em `#admin` > Configurações. Os nomes dos brindes nas perguntas precisam ser iguais aos da lista de brindes.
+
+## Votação do dia do futebol
+
+- Página: `futebol.html` (link: `https://igoroliosi.github.io/LinkSorteio/futebol.html`), painel em `futebol.html#admin` com a mesma senha do sorteio.
+- Para ativar, rode `futebol.sql` no SQL Editor do Supabase (depois do `supabase.sql`) e faça `git add .`, `git commit`, `git push`.
+- Cada pessoa informa nome e área e marca todos os horários em que consegue jogar. O mesmo nome conta uma vez (votar de novo troca o voto).
+- No painel dá para editar os horários, encerrar a votação, esconder o resultado, remover votos e zerar tudo.
+- `qr_futebol.png` é o QR code da votação.
